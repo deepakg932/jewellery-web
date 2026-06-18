@@ -11,13 +11,12 @@ import {
   Heart,
   ShoppingBag,
   BarChart3,
-  Package,
-  IndianRupee,
 } from "lucide-react";
 import { useCart } from "../../hooks/useCart";
 import { useWishlist } from "../../hooks/useWishlist";
 import { apiService } from "../../services/api";
 import toast from "react-hot-toast";
+import ProductCard from "../shop/ProductCard"; // ✅ import unified ProductCard
 
 const TrendingProducts = () => {
   const [trendingData, setTrendingData] = useState({
@@ -25,7 +24,6 @@ const TrendingProducts = () => {
     summary: null,
   });
   const [loading, setLoading] = useState(true);
-  const [hoveredProduct, setHoveredProduct] = useState(null);
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
 
@@ -49,7 +47,6 @@ const TrendingProducts = () => {
   }, []);
 
   const { products, summary } = trendingData;
-  // Take only first 8 for homepage section
   const displayProducts = products.slice(0, 8);
 
   const handleAddToCart = (product) => {
@@ -80,24 +77,6 @@ const TrendingProducts = () => {
         duration: 2000,
       });
     }
-  };
-
-  const renderStars = (rating) => {
-    if (!rating) return null;
-    return (
-      <div className="flex gap-0.5">
-        {[...Array(5)].map((_, i) => (
-          <Star
-            key={i}
-            className={`w-3.5 h-3.5 ${
-              i < Math.floor(rating)
-                ? "fill-amber-500 text-amber-500"
-                : "text-gray-300"
-            }`}
-          />
-        ))}
-      </div>
-    );
   };
 
   // Loading skeleton
@@ -158,136 +137,31 @@ const TrendingProducts = () => {
           </p>
         </div>
 
-        {/* Products Grid */}
+        {/* ✅ Products Grid – using ProductCard */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {displayProducts.map((product, index) => {
-            const isHovered = hoveredProduct === product.id;
-            // Use real rank from API
-            const rank = product.rank || index + 1;
+            // Mark as trending for the ProductCard
+            const enrichedProduct = {
+              ...product,
+              isTrending: true,   // ensures trending badge appears
+              rank: product.rank || index + 1,
+              category: product.metal_type || "Jewelry",
+              rating: 4.8,
+              reviews: product.total_orders || 0,
+            };
 
             return (
-              <div
+              <ProductCard
                 key={product.id}
-                className="group relative bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 hover:-translate-y-2"
-                onMouseEnter={() => setHoveredProduct(product.id)}
-                onMouseLeave={() => setHoveredProduct(null)}
-                style={{
-                  animation: `fadeInUp 0.5s ease-out ${index * 0.1}s forwards`,
-                  opacity: 0,
+                product={enrichedProduct}
+                onAddToCart={handleAddToCart}
+                onAddToWishlist={handleAddToWishlist}
+                isInWishlist={isInWishlist(product.id)}
+                onProductClick={() => {
+                  // 📌 Set sessionStorage so ProductPage knows we came from trending
+                  sessionStorage.setItem('previousPath', '/trending');
                 }}
-              >
-                {/* Trending Badge with Rank */}
-                <div className="absolute top-3 left-3 z-20 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg flex items-center gap-1">
-                  <Flame className="w-3 h-3" />
-                  <span>#{rank} Trending</span>
-                </div>
-
-                {/* Sold Count Badge */}
-                {product.total_quantity_sold > 0 && (
-                  <div className="absolute top-3 right-3 z-20 bg-black/70 backdrop-blur-sm text-white text-xs font-medium px-2 py-1 rounded-full shadow-lg flex items-center gap-1">
-                    <BarChart3 className="w-3 h-3" />
-                    <span>{product.total_quantity_sold} sold</span>
-                  </div>
-                )}
-
-                {/* Image Container */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100">
-                  <div className="relative aspect-square overflow-hidden">
-                    <Link to={`/product/${product.id}`}>
-                      <img
-                        src={product.imageUrl || "/placeholder-image.png"}
-                        alt={product.name}
-                        className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110"
-                        onError={(e) => {
-                          e.target.src =
-                            "https://placehold.co/600x600?text=No+Image";
-                        }}
-                      />
-                    </Link>
-                  </div>
-
-                  {/* Quick Actions Overlay */}
-                  <div
-                    className={`absolute inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center gap-3 transition-all duration-500 z-20 ${
-                      isHovered ? "opacity-100 visible" : "opacity-0 invisible"
-                    }`}
-                  >
-                    <button
-                      onClick={() => handleAddToWishlist(product)}
-                      className="p-3 bg-white rounded-full hover:bg-rose-500 hover:text-white transition-all duration-300 transform hover:scale-110 shadow-lg"
-                      title={
-                        isInWishlist(product.id)
-                          ? "Remove from Wishlist"
-                          : "Add to Wishlist"
-                      }
-                    >
-                      <Heart
-                        className={`w-5 h-5 transition-all ${
-                          isInWishlist(product.id)
-                            ? "fill-rose-500 text-rose-500"
-                            : ""
-                        }`}
-                      />
-                    </button>
-                    <button
-                      onClick={() => handleAddToCart(product)}
-                      className="p-3 bg-white rounded-full hover:bg-rose-500 hover:text-white transition-all duration-300 transform hover:scale-110 shadow-lg"
-                      title="Add to Cart"
-                    >
-                      <ShoppingBag className="w-5 h-5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Product Info */}
-                <div className="p-5">
-                  {/* Metal Type as Category */}
-                  {product.metal_type && (
-                    <p className="text-xs text-rose-500 uppercase tracking-wider mb-1">
-                      {product.metal_type}
-                    </p>
-                  )}
-
-                  {/* Product Name */}
-                  <Link to={`/product/${product.id}`}>
-                    <h3 className="font-medium text-gray-800 mb-2 line-clamp-1 hover:text-rose-500 transition-colors">
-                      {product.name}
-                    </h3>
-                  </Link>
-
-                  {/* Rating (Static as API doesn't provide, but keeping UI consistent) */}
-                  <div className="flex items-center gap-2 mb-3">
-                    {renderStars(4.8)}
-                    <span className="text-xs text-gray-400">
-                      ({product.total_orders || 0} orders)
-                    </span>
-                  </div>
-
-                  {/* Price */}
-                  <div className="flex items-center gap-2 mb-4">
-                    <span className="text-xl font-semibold text-gray-900">
-                      ₹{product.price?.toLocaleString("en-IN")}
-                    </span>
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => handleAddToCart(product)}
-                      className="flex-1 bg-gray-900 text-white rounded-xl py-2.5 text-sm font-medium hover:bg-rose-500 transition-all duration-300 flex items-center justify-center gap-2 group"
-                    >
-                      <ShoppingBag className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                      Add to Cart
-                    </button>
-
-                    <Link
-                      className="px-4 py-2.5 border-2 border-gray-200 rounded-xl text-sm font-medium hover:border-rose-400 hover:text-rose-500 transition-all duration-300 flex items-center justify-center gap-1"
-                      to={`/product/${product.id}`}
-                    >
-                      View Details
-                    </Link>
-                  </div>
-                  {/* Add to Cart Button */}
-                </div>
-              </div>
+              />
             );
           })}
         </div>

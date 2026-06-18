@@ -312,7 +312,7 @@ const Header = () => {
               </Link>
 
               {/* Cart */}
-              <Link
+              {/* <Link
                 to="/cart"
                 className="relative p-1.5 text-gray-600 hover:text-rose-500 transition-all duration-300 hover:scale-110"
               >
@@ -322,7 +322,7 @@ const Header = () => {
                     {cartCount}
                   </span>
                 )}
-              </Link>
+              </Link> */}
 
               {/* Account / User Menu */}
               <div className="relative">

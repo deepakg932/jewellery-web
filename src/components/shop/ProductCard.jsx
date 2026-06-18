@@ -1,63 +1,76 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Heart, Eye, Star, ShoppingBag, Sparkles, ShoppingCart } from 'lucide-react'
+// src/components/common/ProductCard.jsx
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  Heart,
+  Eye,
+  Star,
+  ShoppingBag,
+  Sparkles,
+  Flame,
+  MessageCircle,
+} from "lucide-react";
+import imagePLS from "../../assets/ChatGPT Image Jun 18, 2026, 11_13_51 AM.png"
 
-const ProductCard = ({ product, onAddToCart, onAddToWishlist, isInWishlist }) => {
-  const [isHovered, setIsHovered] = useState(false)
-  const [imageLoaded, setImageLoaded] = useState(false)
+const ProductCard = ({
+  product,
+  onAddToWishlist,
+  isInWishlist,
+  onProductClick,
+}) => {
+  const [isHovered, setIsHovered] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
 
-  // Only render if product has required data
-  if (!product || !product.id) {
-    return null
-  }
+  if (!product || !product.id) return null;
 
   const renderStars = (rating) => {
-    if (!rating) return null
-    
+    if (!rating) return null;
     return (
       <div className="flex gap-0.5">
         {[...Array(5)].map((_, i) => (
-          <Star 
-            key={i} 
+          <Star
+            key={i}
             className={`w-3.5 h-3.5 ${
-              i < Math.floor(rating) 
-                ? 'fill-rose-400 text-rose-400' 
-                : 'text-gray-300'
-            }`} 
+              i < Math.floor(rating)
+                ? "fill-amber-400 text-amber-400"
+                : "text-gray-300"
+            }`}
           />
         ))}
       </div>
-    )
-  }
+    );
+  };
 
-  const discount = product.originalPrice && product.price 
-    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) 
-    : 0
+  const getImageUrl = (path) => {
+    if (!path) return null;
+    if (path.startsWith("http")) return path;
+    return `https://jewelerybillingsoftware.com/storage/${path}`;
+  };
 
-  const getBadgeStyle = () => {
-    const styles = {
-      'Best Seller': 'bg-rose-500 text-white',
-      'Sale': 'bg-emerald-500 text-white',
-      'New': 'bg-blue-500 text-white',
-      'Limited': 'bg-amber-500 text-white'
-    }
-    return styles[product.badge] || 'bg-gray-500 text-white'
-  }
+  const imageUrl = getImageUrl(product.imageUrl || product.image);
+  const discount =
+    product.originalPrice && product.price
+      ? Math.round(
+          ((product.originalPrice - product.price) / product.originalPrice) *
+            100,
+        )
+      : 0;
 
-  const handleWishlistClick = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    onAddToWishlist?.(product)
-  }
+  const badge = product.badge || (product.isNew ? "New" : null);
+  const isTrending = product.isTrending || product.rank;
 
-  const handleAddToCartClick = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    onAddToCart?.(product)
-  }
+  const handleWishlist = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onAddToWishlist?.(product);
+  };
+
+  const handleProductClick = (e) => {
+    if (onProductClick) onProductClick();
+  };
 
   return (
-    <div 
+    <div
       className="group relative bg-white rounded-2xl overflow-hidden transition-all duration-500 hover:shadow-2xl hover:-translate-y-1"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
@@ -68,103 +81,137 @@ const ProductCard = ({ product, onAddToCart, onAddToWishlist, isInWishlist }) =>
           {!imageLoaded && (
             <div className="absolute inset-0 bg-gradient-to-r from-gray-100 via-gray-200 to-gray-100 animate-pulse" />
           )}
-          <Link to={`/product/${product.id}`}>
-            <img 
-              src={`https://jewelerybillingsoftware.com/storage/${product.imageUrl} `}
-              alt={product.name || "Product"} 
+          <Link to={`/product/${product.id}`} onClick={handleProductClick}>
+            <img
+              src={imageUrl || imagePLS}
+              alt={product.name || "Product"}
               className={`w-full h-full object-cover transition-all duration-700 ${
-                isHovered ? 'scale-110' : 'scale-100'
+                isHovered ? "scale-110" : "scale-100"
               }`}
               onLoad={() => setImageLoaded(true)}
+              onError={(e) => {
+                e.target.src = "https://placehold.co/600x600?text=No+Image";
+              }}
             />
           </Link>
         </div>
 
-        {/* Badges - Only show if data exists */}
-        {product.badge && (
-          <span className={`absolute top-3 left-3 px-3 py-1.5 rounded-full text-xs font-semibold shadow-lg z-10 ${getBadgeStyle()}`}>
-            {product.badge}
-          </span>
-        )}
-        
-        {discount > 0 && (
-          <span className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm rounded-full px-2 py-1 shadow-lg z-10">
-            <span className="text-xs font-bold text-rose-500">-{discount}%</span>
+        {/* Badges */}
+        {isTrending && (
+          <span className="absolute top-3 left-3 z-10 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg flex items-center gap-1">
+            <Flame className="w-3 h-3" />#{product.rank || "Hot"}
           </span>
         )}
 
-        {product.isNew && (
-          <span className="absolute bottom-3 left-3 bg-gradient-to-r from-rose-500 to-amber-500 text-white text-xs px-2 py-1 rounded-full shadow-lg z-10 flex items-center gap-1">
-            <Sparkles className="w-3 h-3" />
-            New Arrival
+        {!isTrending && badge && (
+          <span
+            className={`absolute top-3 left-3 z-10 px-3 py-1.5 rounded-full text-xs font-semibold shadow-lg ${
+              badge === "New"
+                ? "bg-blue-500 text-white"
+                : badge === "Best Seller"
+                  ? "bg-rose-500 text-white"
+                  : "bg-gray-500 text-white"
+            }`}
+          >
+            {badge}
+          </span>
+        )}
+
+        {discount > 0 && (
+          <span className="absolute top-3 right-3 z-10 bg-white/95 backdrop-blur-sm rounded-full px-2 py-1 shadow-lg">
+            <span className="text-xs font-bold text-rose-500">
+              -{discount}%
+            </span>
+          </span>
+        )}
+
+        {isTrending && product.total_quantity_sold > 0 && (
+          <span className="absolute bottom-3 right-3 z-10 bg-black/70 backdrop-blur-sm text-white text-xs font-medium px-2 py-1 rounded-full shadow-lg flex items-center gap-1">
+            <ShoppingBag className="w-3 h-3" />
+            {product.total_quantity_sold} sold
           </span>
         )}
 
         {/* Quick Actions Overlay */}
-        <div className={`absolute inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center gap-3 transition-all duration-500 z-20 ${
-          isHovered ? 'opacity-100 visible' : 'opacity-0 invisible'
-        }`}>
-          <button 
-            onClick={handleWishlistClick}
+        <div
+          className={`absolute inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center gap-3 transition-all duration-500 z-20 ${
+            isHovered ? "opacity-100 visible" : "opacity-0 invisible"
+          }`}
+        >
+          <button
+            onClick={handleWishlist}
             className="p-3 bg-white rounded-full hover:bg-rose-500 hover:text-white transition-all duration-300 transform hover:scale-110 shadow-lg"
             title={isInWishlist ? "Remove from Wishlist" : "Add to Wishlist"}
           >
-            <Heart className={`w-5 h-5 transition-all ${isInWishlist ? 'fill-rose-500 text-rose-500' : ''}`} />
+            <Heart
+              className={`w-5 h-5 transition-all ${isInWishlist ? "fill-rose-500 text-rose-500" : ""}`}
+            />
           </button>
-          <button 
-            onClick={handleAddToCartClick}
+          {/* ✅ REPLACED Add to Cart with Inquire button */}
+          <Link
+            to="/inquiry"
+            state={{ product }}
+            onClick={handleProductClick}
             className="p-3 bg-white rounded-full hover:bg-rose-500 hover:text-white transition-all duration-300 transform hover:scale-110 shadow-lg"
-            title="Add to Cart"
+            title="Inquire Now"
           >
-            <ShoppingBag className="w-5 h-5" />
-          </button>
+            <MessageCircle className="w-5 h-5" />
+          </Link>
         </div>
       </div>
 
       {/* Product Info */}
       <div className="p-5 bg-white">
-        {/* Category */}
         {product.category && (
-          <p className="text-xs text-gray-400 uppercase tracking-wider mb-1">{product.category}</p>
+          <p className="text-xs text-gray-400 uppercase tracking-wider mb-1">
+            {product.category}
+          </p>
         )}
-        
-        {/* Product Name */}
-        <Link to={`/product/${product.id}`}>
+
+        <Link to={`/product/${product.id}`} onClick={handleProductClick}>
           <h3 className="font-medium text-gray-800 mb-2 line-clamp-1 hover:text-rose-500 transition-colors">
             {product.name}
           </h3>
         </Link>
-        
-        {/* Rating */}
+
         {product.rating && (
           <div className="flex items-center justify-between mb-3">
             {renderStars(product.rating)}
             {product.reviews !== undefined && (
-              <span className="text-xs text-gray-400">({product.reviews} reviews)</span>
+              <span className="text-xs text-gray-400">
+                ({product.reviews} reviews)
+              </span>
             )}
           </div>
         )}
 
-        {/* Price */}
         <div className="flex items-center gap-2 mb-4">
-          <span className="text-xl font-semibold text-gray-900">${product.price}</span>
+          <span className="text-xl font-semibold text-gray-900">
+            ₹{Number(product.price).toLocaleString("en-IN")}
+          </span>
           {product.originalPrice && (
-            <span className="text-sm text-gray-400 line-through">${product.originalPrice}</span>
+            <span className="text-sm text-gray-400 line-through">
+              ₹{Number(product.originalPrice).toLocaleString("en-IN")}
+            </span>
           )}
         </div>
 
         {/* Action Buttons */}
         <div className="flex gap-2">
-          <button 
-            onClick={handleAddToCartClick}
+          {/* ✅ REPLACED Add to Cart with Inquire button */}
+          <Link
+            to="/inquiry"
+            state={{ product }}
+            onClick={handleProductClick}
             className="flex-1 bg-gray-900 text-white rounded-xl py-2.5 text-sm font-medium hover:bg-rose-500 transition-all duration-300 flex items-center justify-center gap-2 group"
           >
-            <ShoppingCart className="w-4 h-4 group-hover:scale-110 transition-transform" />
-            Add to Cart
-          </button>
-          
-          <Link 
+            <MessageCircle className="w-4 h-4 group-hover:scale-110 transition-transform" />
+            Inquire Now
+          </Link>
+
+          <Link
             to={`/product/${product.id}`}
+            onClick={handleProductClick}
             className="px-4 py-2.5 border-2 border-gray-200 rounded-xl text-sm font-medium hover:border-rose-400 hover:text-rose-500 transition-all duration-300 flex items-center justify-center gap-1"
           >
             <Eye className="w-4 h-4" />
@@ -182,7 +229,7 @@ const ProductCard = ({ product, onAddToCart, onAddToWishlist, isInWishlist }) =>
         }
       `}</style>
     </div>
-  )
-}
+  );
+};
 
-export default ProductCard
+export default ProductCard;

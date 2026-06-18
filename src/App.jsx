@@ -8,7 +8,7 @@ import HomePage from "./pages/HomePage";
 import ShopPage from "./pages/ShopPage";
 import ProductPage from "./pages/ProductPage";
 import CartPage from "./pages/CartPage";
-
+import LatestPage from "./pages/LatestPage";
 import AboutPage from "./pages/AboutPage";
 import ContactPage from "./pages/ContactPage";
 import WishlistPage from "./pages/WishlistPage";
@@ -20,7 +20,7 @@ import ProfilePage from "./pages/ProfilePage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
-import TrendingPage from './pages/TrendingPage';
+import TrendingPage from "./pages/TrendingPage";
 
 function App() {
   return (
@@ -46,6 +46,7 @@ function App() {
               path="/terms-and-conditions"
               element={<TermsAndConditionsPage />}
             />
+            <Route path="/latest" element={<LatestPage />} />
             <Route path="/page/contact-us" element={<ContactPage />} />
             <Route path="/wishlist" element={<WishlistPage />} />
             <Route path="/account" element={<AccountPage />} />

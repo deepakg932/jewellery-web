@@ -1,7 +1,6 @@
-// ShopPage.jsx - Updated version with URL parameter support
-
+// ShopPage.jsx - Updated version with unified ProductCard
 import { useState, useEffect } from "react";
-import { Link, useSearchParams } from "react-router-dom"; // Add useSearchParams
+import { Link, useSearchParams } from "react-router-dom";
 import {
   Grid3x3,
   LayoutList,
@@ -12,14 +11,14 @@ import {
   SlidersHorizontal,
   Gem,
 } from "lucide-react";
-import ProductCard from "../components/shop/ProductCard";
+import ProductCard from "../components/shop/ProductCard"; // ✅ unified card
 import { useCart } from "../hooks/useCart";
 import { useWishlist } from "../hooks/useWishlist";
 import toast from "react-hot-toast";
 import { apiService } from "../services/api";
 
 const ShopPage = () => {
-  const [searchParams, setSearchParams] = useSearchParams(); // Get URL params
+  const [searchParams, setSearchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState("grid");
   const [sortBy, setSortBy] = useState("featured");
   const [showFilters, setShowFilters] = useState(false);
@@ -52,11 +51,10 @@ const ShopPage = () => {
     { value: "rating", label: "Highest Rated" },
   ];
 
-  // Fetch all products
+  // ─── Data fetching ──────────────────────────────────────
   const fetchAllProducts = async () => {
     try {
       const productsData = await apiService.getProducts();
-      console.log("All products fetched:", productsData);
       setAllProducts(productsData);
       return productsData;
     } catch (error) {
@@ -65,17 +63,13 @@ const ShopPage = () => {
     }
   };
 
-  // Fetch products by category
   const fetchProductsByCategory = async (categoryId, categoryName) => {
     setLoadingCategory(true);
     try {
       const result = await apiService.getProductsByCategory(categoryId);
-      console.log(`Products for ${categoryName}:`, result);
-
       if (result.products && result.products.length > 0) {
         setAllProducts(result.products);
       } else {
-        // If no products in this category, show empty array
         setAllProducts([]);
         toast.info(`No products found in ${categoryName} category`);
       }
@@ -87,23 +81,13 @@ const ShopPage = () => {
     }
   };
 
-  // Fetch categories
   const fetchCategories = async () => {
     try {
       const categoriesData = await apiService.getCategories();
-      console.log("Categories fetched:", categoriesData);
-
       if (categoriesData && categoriesData.length > 0) {
-        // First, fetch all products to get total count
         const productsData = await fetchAllProducts();
-
         const formattedCategories = [
-          {
-            id: "all",
-            name: "All",
-            count: productsData.length,
-            slug: "all",
-          },
+          { id: "all", name: "All", count: productsData.length, slug: "all" },
           ...categoriesData.map((cat) => ({
             id: cat.id,
             name: cat.name,
@@ -114,36 +98,25 @@ const ShopPage = () => {
         ];
         setCategories(formattedCategories);
 
-        // Check URL for category parameter
         const categoryParam = searchParams.get("category");
-        console.log("Category from URL:", categoryParam);
-
         if (categoryParam) {
-          // Find category by slug or name
           const matchedCategory = formattedCategories.find(
             (cat) =>
               cat.slug === categoryParam ||
               cat.name?.toLowerCase() === categoryParam.toLowerCase(),
           );
-
           if (matchedCategory && matchedCategory.id !== "all") {
-            console.log("Found matching category:", matchedCategory);
             setSelectedCategory(matchedCategory.name);
             setSelectedCategoryId(matchedCategory.id);
-            await fetchProductsByCategory(
-              matchedCategory.id,
-              matchedCategory.name,
-            );
+            await fetchProductsByCategory(matchedCategory.id, matchedCategory.name);
           } else {
-            // If no match, load all products
             await fetchAllProducts();
           }
         } else {
-          // No category param, load all products
           await fetchAllProducts();
         }
       } else {
-        // Fallback: extract unique categories from products
+        // Fallback: extract categories from products
         const productsData = await fetchAllProducts();
         const uniqueCategories = [
           ...new Set(productsData.map((p) => p.category_name).filter(Boolean)),
@@ -159,7 +132,6 @@ const ShopPage = () => {
         ];
         setCategories(formattedCategories);
 
-        // Check URL for category parameter
         const categoryParam = searchParams.get("category");
         if (categoryParam) {
           const matchedCategory = formattedCategories.find(
@@ -170,7 +142,6 @@ const ShopPage = () => {
           if (matchedCategory && matchedCategory.id !== "all") {
             setSelectedCategory(matchedCategory.name);
             setSelectedCategoryId(matchedCategory.id);
-            // For fallback, filter products by category name
             const filtered = productsData.filter(
               (p) =>
                 p.category_name?.toLowerCase() ===
@@ -182,7 +153,6 @@ const ShopPage = () => {
       }
     } catch (error) {
       console.error("Error fetching categories:", error);
-      // Fallback: just fetch products
       await fetchAllProducts();
     }
   };
@@ -195,61 +165,50 @@ const ShopPage = () => {
       setLoading(false);
     };
     init();
-  }, [searchParams]); // Add searchParams as dependency
+  }, [searchParams]);
 
-  // Handle category selection - Update URL when category changes
+  // ─── Category selection ─────────────────────────────────
   const handleCategorySelect = async (category) => {
     setSelectedCategory(category.name);
-
     if (category.id === "all") {
       setSelectedCategoryId(null);
       await fetchAllProducts();
-      // Remove category from URL
       searchParams.delete("category");
       setSearchParams(searchParams);
     } else {
       setSelectedCategoryId(category.id);
       await fetchProductsByCategory(category.id, category.name);
-      // Add category to URL
       setSearchParams({
-        category:
-          category.slug || category.name?.toLowerCase().replace(/ /g, "-"),
+        category: category.slug || category.name?.toLowerCase().replace(/ /g, "-"),
       });
     }
   };
 
-  // Filter and sort products
+  // ─── Filter & sort ──────────────────────────────────────
   useEffect(() => {
     let filtered = [...allProducts];
 
-    // Filter by price range
     if (priceRange !== "all") {
       filtered = filtered.filter((p) => {
         const price = parseFloat(p.price);
         if (priceRange === "under50000") return price < 50000;
-        if (priceRange === "50000-100000")
-          return price >= 50000 && price <= 100000;
-        if (priceRange === "100000-200000")
-          return price >= 100000 && price <= 200000;
+        if (priceRange === "50000-100000") return price >= 50000 && price <= 100000;
+        if (priceRange === "100000-200000") return price >= 100000 && price <= 200000;
         if (priceRange === "over200000") return price > 200000;
         return true;
       });
     }
 
-    // Filter by search query
     if (searchQuery) {
       filtered = filtered.filter(
         (p) =>
           p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           (p.category_name &&
-            p.category_name
-              .toLowerCase()
-              .includes(searchQuery.toLowerCase())) ||
+            p.category_name.toLowerCase().includes(searchQuery.toLowerCase())) ||
           (p.sku && p.sku.toLowerCase().includes(searchQuery.toLowerCase())),
       );
     }
 
-    // Sort products
     switch (sortBy) {
       case "price-low":
         filtered.sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
@@ -264,13 +223,13 @@ const ShopPage = () => {
         filtered.sort((a, b) => (b.id || 0) - (a.id || 0));
         break;
       default:
-        // featured - maintain original order
         break;
     }
 
     setFilteredProducts(filtered);
   }, [priceRange, sortBy, searchQuery, allProducts]);
 
+  // ─── Handlers ────────────────────────────────────────────
   const handleAddToCart = (product) => {
     addToCart(product, 1);
     toast.success(`${product.name} added to cart!`, {
@@ -295,10 +254,6 @@ const ShopPage = () => {
     }
   };
 
-  const handleQuickView = (product) => {
-    console.log("Quick view:", product);
-  };
-
   const clearFilters = () => {
     setPriceRange("all");
     setSearchQuery("");
@@ -311,7 +266,6 @@ const ShopPage = () => {
     setPriceRange("all");
     setSearchQuery("");
     setSortBy("featured");
-    // Remove category from URL
     searchParams.delete("category");
     setSearchParams(searchParams);
     await fetchAllProducts();
@@ -323,7 +277,6 @@ const ShopPage = () => {
     searchQuery !== "",
   ].filter(Boolean).length;
 
-  // Format price for display
   const formatPrice = (price) => {
     return new Intl.NumberFormat("en-IN", {
       style: "currency",
@@ -333,14 +286,13 @@ const ShopPage = () => {
     }).format(price);
   };
 
-  // Get image URL
   const getImageUrl = (imagePath) => {
     if (!imagePath) return null;
     if (imagePath.startsWith("http")) return imagePath;
     return `https://jewelerybillingsoftware.com/storage/${imagePath}`;
   };
 
-  // Show loading skeleton
+  // ─── Loading skeleton ────────────────────────────────────
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-b from-white to-gray-50 py-12">
@@ -352,10 +304,7 @@ const ShopPage = () => {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <div
-                key={i}
-                className="bg-white rounded-2xl overflow-hidden shadow-sm"
-              >
+              <div key={i} className="bg-white rounded-2xl overflow-hidden shadow-sm">
                 <div className="aspect-[4/5] bg-gray-200 animate-pulse"></div>
                 <div className="p-5 space-y-3">
                   <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
@@ -370,10 +319,11 @@ const ShopPage = () => {
     );
   }
 
+  // ─── Main Render ─────────────────────────────────────────
   return (
     <div className="min-h-screen bg-gradient-to-b from-white to-gray-50 py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        {/* Header */}
+        {/* Header & Categories (unchanged) */}
         <div className="text-center mb-12">
           <div className="inline-flex items-center gap-2 bg-rose-50 rounded-full px-4 py-1.5 mb-4">
             <Sparkles className="w-4 h-4 text-rose-500" />
@@ -392,7 +342,7 @@ const ShopPage = () => {
           </p>
         </div>
 
-        {/* Category Showcase Section */}
+        {/* Category Showcase */}
         {categories.length > 1 && (
           <div className="mb-12">
             <div className="flex items-center justify-between mb-6">
@@ -437,8 +387,6 @@ const ShopPage = () => {
                       </div>
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-
-                    {/* Category Info */}
                     <div className="absolute bottom-0 left-0 right-0 p-3 text-center">
                       <h3 className="text-white font-semibold text-sm sm:text-base">
                         {category.name}
@@ -447,22 +395,10 @@ const ShopPage = () => {
                         {category.count || 0} items
                       </p>
                     </div>
-
-                    {/* Active Indicator */}
                     {selectedCategory === category.name && (
                       <div className="absolute top-2 right-2 bg-rose-500 rounded-full p-1">
-                        <svg
-                          className="w-3 h-3 text-white"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M5 13l4 4L19 7"
-                          />
+                        <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                         </svg>
                       </div>
                     )}
@@ -473,7 +409,7 @@ const ShopPage = () => {
           </div>
         )}
 
-        {/* Loading indicator for category change */}
+        {/* Loading overlay for category change */}
         {loadingCategory && (
           <div className="fixed inset-0 bg-black/20 flex items-center justify-center z-50">
             <div className="bg-white rounded-2xl p-6 flex items-center gap-3">
@@ -517,9 +453,7 @@ const ShopPage = () => {
                   {activeFiltersCount}
                 </span>
               )}
-              <ChevronDown
-                className={`w-4 h-4 transition-transform duration-300 ${showFilters ? "rotate-180" : ""}`}
-              />
+              <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${showFilters ? "rotate-180" : ""}`} />
             </button>
             {activeFiltersCount > 0 && (
               <button
@@ -587,9 +521,7 @@ const ShopPage = () => {
                 </div>
               </div>
               <div>
-                <h4 className="font-semibold text-gray-800 mb-3">
-                  Price Range
-                </h4>
+                <h4 className="font-semibold text-gray-800 mb-3">Price Range</h4>
                 <div className="flex flex-wrap gap-2">
                   {priceRanges.map((range) => (
                     <button
@@ -624,18 +556,14 @@ const ShopPage = () => {
           </p>
         </div>
 
-        {/* Products Grid/List */}
+        {/* ─── Products – Grid & List ───────────────────────── */}
         {filteredProducts.length === 0 ? (
           <div className="text-center py-16 bg-white rounded-2xl border border-gray-100">
             <div className="inline-flex items-center justify-center w-20 h-20 bg-rose-50 rounded-full mb-4">
               <Search className="w-8 h-8 text-rose-500" />
             </div>
-            <h3 className="text-xl font-medium text-gray-800 mb-2">
-              No products found
-            </h3>
-            <p className="text-gray-500 mb-6">
-              Try adjusting your filters or search terms
-            </p>
+            <h3 className="text-xl font-medium text-gray-800 mb-2">No products found</h3>
+            <p className="text-gray-500 mb-6">Try adjusting your filters or search terms</p>
             <button
               onClick={clearAll}
               className="px-6 py-2.5 bg-rose-500 text-white rounded-full hover:bg-rose-600 transition-all duration-300"
@@ -649,14 +577,16 @@ const ShopPage = () => {
               <ProductCard
                 key={product.id}
                 product={product}
-                onQuickView={handleQuickView}
                 onAddToCart={handleAddToCart}
                 onAddToWishlist={handleAddToWishlist}
                 isInWishlist={isInWishlist(product.id)}
+                // ✅ Clear sessionStorage so back goes to Shop
+                onProductClick={() => sessionStorage.removeItem('previousPath')}
               />
             ))}
           </div>
         ) : (
+          // ─── List View (custom horizontal) ──────────────────
           <div className="space-y-4">
             {filteredProducts.map((product) => (
               <div
@@ -677,9 +607,13 @@ const ShopPage = () => {
                       {product.category_name}
                     </p>
                   )}
-                  <h3 className="font-medium text-gray-800 hover:text-rose-500 transition-colors">
-                    <Link to={`/product/${product.id}`}>{product.name}</Link>
-                  </h3>
+                  <Link
+                    to={`/product/${product.id}`}
+                    onClick={() => sessionStorage.removeItem('previousPath')}
+                    className="font-medium text-gray-800 hover:text-rose-500 transition-colors"
+                  >
+                    {product.name}
+                  </Link>
                   <div className="flex items-center gap-2 mt-2">
                     <span className="text-xl font-semibold text-gray-900">
                       {formatPrice(product.price)}
@@ -691,17 +625,24 @@ const ShopPage = () => {
                     )}
                   </div>
                   {product.sku && (
-                    <p className="text-xs text-gray-400 mt-1">
-                      SKU: {product.sku}
-                    </p>
+                    <p className="text-xs text-gray-400 mt-1">SKU: {product.sku}</p>
                   )}
                 </div>
-                <button
-                  onClick={() => handleAddToCart(product)}
-                  className="px-6 py-2.5 bg-gray-900 text-white rounded-xl font-medium hover:bg-rose-500 transition-all duration-300 flex items-center gap-2"
-                >
-                  Add to Cart
-                </button>
+                <div className="flex flex-col gap-2 justify-center">
+                  <button
+                    onClick={() => handleAddToCart(product)}
+                    className="px-6 py-2.5 bg-gray-900 text-white rounded-xl font-medium hover:bg-rose-500 transition-all duration-300 flex items-center gap-2"
+                  >
+                    Add to Cart
+                  </button>
+                  <Link
+                    to={`/product/${product.id}`}
+                    onClick={() => sessionStorage.removeItem('previousPath')}
+                    className="px-6 py-1.5 text-sm text-rose-500 border border-rose-200 rounded-xl hover:bg-rose-50 transition-all text-center"
+                  >
+                    Details
+                  </Link>
+                </div>
               </div>
             ))}
           </div>
